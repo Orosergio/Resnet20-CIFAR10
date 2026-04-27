@@ -1,0 +1,6 @@
+{
+  "checkpoint": "checkpoints\\resnet20_best.pth",
+  "checkpoint_epoch": 100,
+  "test_loss": 0.31476357147693634,
+  "test_accuracy": 91.66
+}

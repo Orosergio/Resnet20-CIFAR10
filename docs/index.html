@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ResNet-20 CIFAR-10 Visualizer</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="assets/vendor/gsap.min.js"></script>
+    <script defer src="assets/vendor/ScrollTrigger.min.js"></script>
+    <script defer src="script.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="ResNet-20 visualizer home">
+        <span class="brand-mark"></span>
+        ResNet-20 Visualizer
+      </a>
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#problem">Problem</a>
+        <a href="#block">Block</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#training">Training</a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="overview" class="hero section" data-section>
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">CIFAR-10 experiment from He et al.</p>
+            <h1>ResNet-20 makes depth trainable.</h1>
+            <p class="hero-lede">
+              A 32x32 image moves through residual stages. Skip connections preserve useful
+              signal while the network learns corrections.
+            </p>
+            <div class="hero-actions">
+              <button class="primary-button" id="playHero" type="button">Play pipeline</button>
+              <a class="secondary-button" href="#block">Show residual block</a>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-label="Animated ResNet pipeline">
+            <img class="hero-mark" src="assets/resnet-mark.svg" alt="" aria-hidden="true" />
+            <div class="hero-canvas">
+              <div class="cifar-card data-blue">
+                <div class="pixel-grid" id="heroPixelGrid" aria-hidden="true"></div>
+                <span>Input<br />32x32x3</span>
+              </div>
+
+              <div class="pipeline-track" aria-hidden="true">
+                <span class="pipeline-beam"></span>
+                <span class="data-packet"></span>
+              </div>
+
+              <div class="pipeline-row">
+                <div class="pipe-node data-blue" data-pipeline-stage>3x3 Conv</div>
+                <div class="pipe-node transform-yellow" data-pipeline-stage>Residual Stages</div>
+                <div class="pipe-node shortcut-teal" data-pipeline-stage>Avg Pool</div>
+                <div class="pipe-node output-navy" data-pipeline-stage>Classifier</div>
+              </div>
+
+              <div class="prediction-panel" data-prediction>
+                <span class="prob-label">Predicted class</span>
+                <strong>ship</strong>
+                <div class="mini-bars" aria-label="Class probability bars">
+                  <span style="--height: 28%"></span>
+                  <span style="--height: 18%"></span>
+                  <span style="--height: 34%"></span>
+                  <span style="--height: 12%"></span>
+                  <span style="--height: 22%"></span>
+                  <span style="--height: 14%"></span>
+                  <span style="--height: 10%"></span>
+                  <span style="--height: 16%"></span>
+                  <span class="winner" style="--height: 84%"></span>
+                  <span style="--height: 30%"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="problem" class="section" data-section>
+        <div class="section-heading">
+          <p class="eyebrow">Problem</p>
+          <h2>Plain depth can degrade optimization.</h2>
+          <p>
+            A deeper plain CNN should be more expressive, but the ResNet paper showed that
+            very deep plain networks could have higher training error. The issue was optimization.
+          </p>
+        </div>
+
+        <div class="comparison-grid">
+          <article class="network-card">
+            <div class="card-header">
+              <h3>Shallow plain CNN</h3>
+              <span class="status-chip good">manageable path</span>
+            </div>
+            <div class="signal-lane" aria-hidden="true">
+              <span class="signal-dot"></span>
+              <i></i><i></i><i></i><i></i>
+            </div>
+            <p>Signal crosses fewer layers, so gradients have a shorter route.</p>
+          </article>
+
+          <article class="network-card degradation-card">
+            <div class="card-header">
+              <h3>Very deep plain CNN</h3>
+              <span class="status-chip warn">fragile path</span>
+            </div>
+            <div class="signal-lane deep-lane" aria-hidden="true">
+              <span class="signal-dot red-dot"></span>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <p>Signal and gradients must survive every transformation with no direct route around them.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="idea" class="section idea-section" data-section>
+        <div class="section-heading compact">
+          <p class="eyebrow">Key idea</p>
+          <h2>Learn the residual, not the whole mapping.</h2>
+          <p>
+            Instead of forcing layers to learn H(x) directly, a residual block learns
+            F(x), then adds the original x back.
+          </p>
+        </div>
+        <div class="formula-board">
+          <div class="formula-card data-blue"><span>input</span><strong>x</strong></div>
+          <div class="formula-card transform-yellow"><span>learned correction</span><strong>F(x)</strong></div>
+          <div class="formula-card shortcut-teal"><span>shortcut</span><strong>+ x</strong></div>
+          <div class="formula-card output-navy"><span>block output</span><strong>F(x) + x</strong></div>
+        </div>
+      </section>
+
+      <section id="block" class="section accent-section" data-section>
+        <div class="section-heading compact">
+          <p class="eyebrow">Residual block</p>
+          <h2>Two paths meet at addition.</h2>
+          <p>The transform path learns features. The shortcut path preserves x. Addition combines them.</p>
+        </div>
+
+        <div class="block-layout">
+          <div class="residual-diagram" data-step="0" aria-label="Residual block diagram">
+            <svg class="residual-svg" viewBox="0 0 900 420" role="img" aria-label="Residual block paths">
+              <defs>
+                <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#2454d6"></path>
+                </marker>
+                <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#00a6a6"></path>
+                </marker>
+              </defs>
+              <path class="main-route" d="M120 230 H710" marker-end="url(#arrowBlue)"></path>
+              <path class="skip-route" d="M120 230 C170 70, 610 70, 710 208" marker-end="url(#arrowTeal)"></path>
+            </svg>
+
+            <div class="tensor input" data-block-part="input">x</div>
+            <div class="main-path" data-block-part="transform">
+              <div class="op">3x3 Conv</div>
+              <div class="op">BN + ReLU</div>
+              <div class="op">3x3 Conv</div>
+              <div class="op">BN</div>
+            </div>
+            <div class="skip-label" data-block-part="skip">shortcut carries x</div>
+            <div class="add-node" data-block-part="add">+</div>
+            <div class="tensor output" data-block-part="output">F(x)+x</div>
+            <div class="route-token main-token" aria-hidden="true"></div>
+            <div class="route-token skip-token" aria-hidden="true"></div>
+          </div>
+
+          <div class="step-panel">
+            <div class="step-controls" role="group" aria-label="Residual block steps">
+              <button class="step-button active" data-step="0" type="button">x</button>
+              <button class="step-button" data-step="1" type="button">F(x)</button>
+              <button class="step-button" data-step="2" type="button">shortcut</button>
+              <button class="step-button" data-step="3" type="button">add</button>
+              <button class="step-button wide" id="playBlock" type="button">Play block</button>
+            </div>
+            <div class="step-copy" id="stepCopy">
+              <strong>x</strong> is the input feature map entering the block.
+            </div>
+            <div class="why-box">
+              <strong>Optimization intuition</strong>
+              <p>If the best mapping is close to identity, the residual branch can learn a small correction while the shortcut keeps useful information alive.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="comparison" class="section" data-section>
+        <div class="section-heading">
+          <p class="eyebrow">Plain CNN vs ResNet</p>
+          <h2>Skip connections create short routes.</h2>
+          <p>Toggle the explanation to see why the residual version is easier to optimize.</p>
+        </div>
+
+        <div class="toggle-bar" role="group" aria-label="Comparison mode">
+          <button class="toggle-button active" data-compare-mode="plain" type="button">Plain CNN</button>
+          <button class="toggle-button" data-compare-mode="resnet" type="button">ResNet</button>
+        </div>
+
+        <div class="flow-compare compare-mode-plain" id="compareBoard">
+          <article class="flow-card plain-card">
+            <h3>Plain deep stack</h3>
+            <div class="flow-lanes plain-flow" aria-hidden="true">
+              <span>input</span><i></i><i></i><i></i><i></i><i></i><span>output</span>
+            </div>
+            <p>Every layer must preserve and transform signal perfectly.</p>
+          </article>
+
+          <article class="flow-card resnet-card">
+            <h3>Residual stack</h3>
+            <div class="flow-lanes res-flow" aria-hidden="true">
+              <span>input</span><i></i><i></i><i></i><i></i><i></i><span>output</span>
+              <b></b><b></b><b></b>
+            </div>
+            <p>Identity shortcuts give gradients and features clean routes through depth.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="architecture" class="section" data-section>
+        <div class="section-heading">
+          <p class="eyebrow">ResNet-20 on CIFAR-10</p>
+          <h2>Accurate simplified architecture.</h2>
+          <p>Depth is <strong>6n + 2</strong>. ResNet-20 uses <strong>n = 3</strong> blocks per stage.</p>
+        </div>
+
+        <div class="architecture-map" aria-label="Clickable ResNet-20 architecture map">
+          <button class="arch-stage input-stage active" data-stage="input" type="button">
+            <span>Input</span>
+            <strong>32x32x3</strong>
+          </button>
+          <button class="arch-stage data-blue" data-stage="conv" type="button">
+            <span>3x3 Conv</span>
+            <strong>32x32x16</strong>
+          </button>
+          <button class="arch-stage residual-stage" data-stage="stage1" type="button">
+            <span>Stage 1</span>
+            <strong>3 blocks, 16 filters</strong>
+          </button>
+          <button class="arch-stage residual-stage" data-stage="stage2" type="button">
+            <span>Stage 2</span>
+            <strong>3 blocks, 32 filters</strong>
+          </button>
+          <button class="arch-stage residual-stage" data-stage="stage3" type="button">
+            <span>Stage 3</span>
+            <strong>3 blocks, 64 filters</strong>
+          </button>
+          <button class="arch-stage shortcut-teal" data-stage="pool" type="button">
+            <span>Global Avg Pool</span>
+            <strong>64 values</strong>
+          </button>
+          <button class="arch-stage output-stage" data-stage="linear" type="button">
+            <span>Linear</span>
+            <strong>10 classes</strong>
+          </button>
+        </div>
+
+        <div class="architecture-detail" id="architectureDetail">
+          <strong>Input image</strong>
+          <p>CIFAR-10 provides 32x32 RGB images. The model keeps the small-image design from the paper.</p>
+        </div>
+
+        <div class="shape-strip">
+          <div><span>spatial size</span><strong>32x32</strong></div>
+          <div><span>stage 2</span><strong>16x16</strong></div>
+          <div><span>stage 3</span><strong>8x8</strong></div>
+          <div><span>classifier</span><strong>10 logits</strong></div>
+        </div>
+      </section>
+
+      <section id="forward" class="section accent-section" data-section>
+        <div class="section-heading compact">
+          <p class="eyebrow">Forward pass</p>
+          <h2>From pixels to probabilities.</h2>
+        </div>
+
+        <div class="forward-board" aria-label="Forward pass visualization">
+          <button class="play-chip" id="playForward" type="button">Play forward pass</button>
+          <span class="sample-token" aria-hidden="true"></span>
+          <div class="feature-column data-blue">
+            <div class="pixel-grid small-grid" id="forwardPixelGrid" aria-hidden="true"></div>
+            <span>image</span>
+          </div>
+          <div class="feature-column feature-maps transform-yellow">
+            <i></i><i></i><i></i>
+            <span>edges + textures</span>
+          </div>
+          <div class="feature-column feature-maps deeper shortcut-teal">
+            <i></i><i></i><i></i>
+            <span>object features</span>
+          </div>
+          <div class="logit-panel output-navy">
+            <div class="class-row"><span>airplane</span><b style="--p: 18%"></b></div>
+            <div class="class-row"><span>cat</span><b style="--p: 11%"></b></div>
+            <div class="class-row winner-row"><span>ship</span><b style="--p: 88%"></b></div>
+            <div class="class-row"><span>truck</span><b style="--p: 29%"></b></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="training" class="section" data-section>
+        <div class="section-heading">
+          <p class="eyebrow">Training loop</p>
+          <h2>The model improves by reducing loss.</h2>
+          <p>Training compares predictions with labels, backpropagates error, and updates weights with SGD.</p>
+        </div>
+
+        <button class="primary-button small-action" id="playTraining" type="button">Play training loop</button>
+        <div class="training-loop" aria-label="Training loop diagram">
+          <div class="loop-node data-blue" data-train-node>Batch of images</div>
+          <div class="loop-node output-navy" data-train-node>Predictions</div>
+          <div class="loop-node transform-yellow" data-train-node>Cross-entropy loss</div>
+          <div class="loop-node degradation-red" data-train-node>Backpropagation</div>
+          <div class="loop-node shortcut-teal" data-train-node>SGD update</div>
+        </div>
+      </section>
+
+      <section id="impact" class="section final-section" data-section>
+        <div class="section-heading compact">
+          <p class="eyebrow">Historical impact</p>
+          <h2>Why ResNet mattered.</h2>
+        </div>
+
+        <div class="impact-grid">
+          <article>
+            <strong>Depth became practical.</strong>
+            <p>Residual learning made very deep networks easier to optimize.</p>
+          </article>
+          <article>
+            <strong>It became a backbone.</strong>
+            <p>ResNet-style designs shaped classification, detection, and segmentation systems.</p>
+          </article>
+          <article>
+            <strong>It changed design intuition.</strong>
+            <p>Short paths, identity mappings, and additive updates became core deep learning ideas.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

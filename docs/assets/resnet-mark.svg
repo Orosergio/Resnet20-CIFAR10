@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Residual connection mark">
+  <rect width="160" height="160" rx="24" fill="#18212b"/>
+  <path d="M34 86h34c18 0 18-28 36-28h20" fill="none" stroke="#00a6a6" stroke-width="10" stroke-linecap="round"/>
+  <path d="M34 86h92" fill="none" stroke="#f2b84b" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="126" cy="86" r="15" fill="#2454d6"/>
+  <path d="M121 86h10M126 81v10" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+</svg>
